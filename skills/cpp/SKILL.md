@@ -43,7 +43,7 @@ description: C++ 작업에 소스 코드 작성 정책을 적용한다. .h, .cpp
   5. 프로젝트 헤더: 의존성 순서, 알파벳 순서로 정렬하지 마라
 - 파일 내부 전용 상수와 함수는 익명 네임스페이스에 둬라
 - 클래스 안에서는 `public`, `private` 순서로 두고, `private`은 메서드, 멤버 변수 순서로 둬라
-- 소스는 계층별 디렉터리에 둬라: `src/app`, `src/component`, `src/control`, `src/core`, `src/codec`, `src/network`, `src/model`, `src/config`, `src/util` (`architecture` 스킬의 계층 규칙)
+- 소스는 계층별 디렉터리에 둬라: `src/app`, `src/ui`, `src/component`, `src/control`, `src/pipeline`, `src/source`, `src/storage`, `src/core`, `src/codec`, `src/network`, `src/model`, `src/config`, `src/util` (`architecture` 스킬의 계층 규칙)
 - 프로젝트 헤더는 `src` 기준 경로로 include하라: `"core/MessageBus.h"`
 
 #### 코딩 스타일
@@ -79,7 +79,7 @@ description: C++ 작업에 소스 코드 작성 정책을 적용한다. .h, .cpp
 - 나중에 실행되는 람다에서 `[&]`와 지역 변수 참조 캡처를 사용하지 마라
 
 #### 에러 처리와 로깅
-- 성공과 실패는 `bool`로 반환하고, 실패 시 `LOG_ERROR`를 남긴 뒤 `false`를 반환하라
+- 성공과 실패는 `bool`로 반환하고, 실패 시 `LOG_ERROR`를 남긴 뒤 `false`를 반환하라. 배포 라이브러리의 공개 C API는 오류 코드를 반환하라 (`library` 스킬)
 - 비동기 에러는 `notify_error(code, message)`로 콜백에 통지하라
 - 전제 조건이 맞지 않으면 조기 반환하라
 - 소멸자, `stop()`, `shutdown()`에서 예외를 던지지 마라
