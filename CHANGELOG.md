@@ -2,6 +2,14 @@
 
 Breaking changes are marked with **Breaking**. The version must match the three plugin manifests.
 
+## Unreleased
+
+- New skills: `sensor-fusion` (frames, time alignment, calibration, ROS nodes), `media-pipeline` (video and high-rate streams), `gui` (ImGui screens)
+- `architecture` skill: remote commands, periodic deadlines, timer resolution, rate measurement and the `PeriodicSchedule` pattern
+- `cpp` skill: UTF-8 strings and paths, wide Windows API functions
+- `cmake` skill: ways to provide third party libraries with one version list, `.gitattributes` and line endings
+- `testing` skill: replay tests against approved results, repository tests on the real DB engine
+
 ## 0.4.0
 
 - `verification` skill: `verify.sh` runs clang-format, CMake policy, commit message, convention, clang-tidy and P1, P2, P3, P5 checks and prints `file:line: [RULE] reason. fix: direction`

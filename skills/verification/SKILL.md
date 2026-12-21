@@ -206,7 +206,7 @@ scripts/verify.sh --skip tidy --range origin/main..HEAD /path/to/project
 - 생성기(Ninja)와 기본 구성(`Release`), `PUBLIC`과 `PRIVATE` 구분, 타깃마다 경고 목록을 붙였는지
 - 부호 없는 덧셈의 넘침(`address + size > limit`), 실수의 `std::isfinite` 검사
 - 시간 계약, 비밀 값을 뺀 보안 규칙, 인터페이스 변경 규칙
-- `storage`, `packaging`, `embedded`, `library` 스킬의 규칙. 각 스킬의 점검표로 확인한다. C 파일(`.c`)은 `secrets`만 검사한다
+- `storage`, `packaging`, `embedded`, `library`, `sensor-fusion`, `media-pipeline`, `gui` 스킬의 규칙. 각 스킬의 점검표로 확인한다. C 파일(`.c`)은 `secrets`만 검사한다
 
 ## 시험
 
