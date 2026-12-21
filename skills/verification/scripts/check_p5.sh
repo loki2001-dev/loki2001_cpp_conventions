@@ -11,8 +11,8 @@ main() {
   root=$(verify_root "${1:-.}")
   mapfile -t files < <(verify_source_files "$root")
   if [ "${#files[@]}" -eq 0 ]; then
-    verify_summary p5 0 "no files"
-    return 0
+    verify_skipped p5 "no files"
+    return
   fi
   output=$(cd "$root" && awk -f "$VERIFY_COMMON_AWK" -f "$VERIFY_SCRIPT_DIR/check_p5.awk" pass=1 "${files[@]}" pass=2 "${files[@]}")
   count=$(awk '/^@@count / { total += $2 } END { print total + 0 }' <<< "$output")

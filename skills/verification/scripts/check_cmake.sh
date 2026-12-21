@@ -13,8 +13,8 @@ main() {
   root=$(verify_root "${1:-.}")
   mapfile -t files < <(verify_list_files "$root" '*CMakeLists.txt' '*.cmake')
   if [ "${#files[@]}" -eq 0 ]; then
-    verify_summary cmake 0 "no files"
-    return 0
+    verify_skipped cmake "no files"
+    return
   fi
   if [ -e "$root/CMakeCache.txt" ] || [ -d "$root/CMakeFiles" ]; then
     echo "CMakeCache.txt:1: [CMAKE-IN-SOURCE] the project was configured in the source directory. fix: delete CMakeCache.txt and CMakeFiles/, then configure with cmake -S . -B build"

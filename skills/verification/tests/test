@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
+# usage: test [case...]
+# cases are independent and may run in parallel: violations clean empty format commit examples usage
 set -euo pipefail
+ALL_CASES="violations clean empty format commit examples usage"
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 TESTS_DIR="$PLUGIN_DIR/skills/verification/tests"
 SCRIPTS_DIR="$PLUGIN_DIR/skills/verification/scripts"
@@ -54,6 +57,25 @@ test_clean() {
   }
   touch "$root/CMakeCache.txt"
   expect_finding "$("$SCRIPTS_DIR/check_cmake.sh" "$root" || true)" "[CMAKE-IN-SOURCE]"
+}
+
+# a check without input files has verified nothing and must not report a pass
+test_empty() {
+  local root="$TEST_TEMP_DIR/empty"
+  local name
+  local status
+  local output
+  mkdir -p "$root/src/alert"
+  for name in format cmake p1 p2 p3 p5; do
+    status=0
+    output=$("$SCRIPTS_DIR/check_$name.sh" "$root") || status=$?
+    [ "$status" -eq 3 ] || fail "빈 프로젝트의 $name 종료 코드 $status"
+    expect_finding "$output" "$name: skipped"
+  done
+  printf 'int main() {\n    return 0;\n}\n' > "$root/src/alert/main.cpp"
+  output=$("$VERIFY" --only p1,p2 "$root") || fail "건너뛴 검사의 종료 코드"
+  expect_finding "$output" "p1: not checked, outside VERIFY_LOOP_DIRS: src/alert"
+  expect_finding "$output" "verify: skipped p1 p2. report these as not verified"
 }
 
 test_format() {
@@ -116,14 +138,16 @@ test_usage() {
 }
 
 main() {
+  local name
+  local names=()
   TEST_TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/verification.XXXXXX")
   trap cleanup EXIT
-  test_violations
-  test_clean
-  test_format
-  test_commit
-  test_examples
-  test_usage
+  [ $# -gt 0 ] || read -r -a names <<< "$ALL_CASES"
+  [ $# -eq 0 ] || names=("$@")
+  for name in "${names[@]}"; do
+    grep -q -w -e "$name" <<< "$ALL_CASES" || fail "모르는 시험: $name"
+    "test_$name"
+  done
   echo "검증 완료"
 }
 

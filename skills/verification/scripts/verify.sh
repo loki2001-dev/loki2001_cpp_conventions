@@ -50,8 +50,8 @@ run_tidy() {
   fi
   files=$(verify_cpp_files "$root" | grep -E '\.(cpp|cc)$' || true)
   if [ -z "$files" ]; then
-    verify_summary tidy 0 "no files"
-    return 0
+    verify_skipped tidy "no files"
+    return
   fi
   output=$(cd "$root" && xargs "$CLANG_TIDY" -p "$build" --quiet <<< "$files" 2>&1 || true)
   grep -E ': (error|warning): ' <<< "$output" | sed 's/$/. fix: see the cpp skill naming and prohibited items/' || true
