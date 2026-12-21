@@ -35,6 +35,9 @@
 - Packaging: Runtime library collection, user data location, services, containers and upgrades
 - Embedded C: Model branches, ISR and DMA, watchdog, <span style="color:deepskyblue; font-weight:bold">flash parameters and firmware update</span>
 - Library: C API, callbacks, <span style="color:deepskyblue; font-weight:bold">ABI compatibility</span> and SDK packages
+- Sensor Fusion: Frames, units, time alignment, <span style="color:deepskyblue; font-weight:bold">calibration files</span>, traceable results and ROS nodes
+- Media Pipeline: Frame pools, <span style="color:deepskyblue; font-weight:bold">channel synchronization</span>, backpressure and encoding
+- GUI: Render loop budget, ImGui layout and IDs, translations
 - Verification: <span style="color:deepskyblue; font-weight:bold">`verify.sh`</span> checks format, CMake policy, commit messages, P1, P2, P3, P5, committed secrets and document links with `file:line: [RULE] reason. fix: direction` output
 - Global Instructions: Installs <span style="color:deepskyblue; font-weight:bold">`instructions/AGENTS.md`</span> as `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`
 
@@ -53,6 +56,9 @@
 | `packaging`    | Installers, packages, services, containers, upgrades                  |
 | `embedded`     | Embedded C: build variants, ISR, DMA, watchdog, flash, OTA            |
 | `library`      | Shared libraries and SDKs: C API, callbacks, ABI, packages            |
+| `sensor-fusion` | Frames, units, time alignment, calibration, traceability, ROS        |
+| `media-pipeline` | Capture, synchronization, frame pools, encoding                     |
+| `gui`          | ImGui screens, render loop, textures, translations                    |
 | `verification` | Checks: format, CMake, commits, P1, P2, P3, P5, secrets, links        |
 | `setup`        | Installs `instructions/AGENTS.md` globally                            |
 
@@ -349,6 +355,15 @@ loki2001_cpp_conventions/
 │   ├── library/                            # Distributed libraries and SDKs
 │   │   └── SKILL.md                        # C API, callbacks, ABI, packages
 │   │
+│   ├── sensor-fusion/                      # Sensor data and fusion
+│   │   └── SKILL.md                        # Frames, time, calibration, ROS
+│   │
+│   ├── media-pipeline/                     # Video and high-rate streams
+│   │   └── SKILL.md                        # Pools, synchronization, encoding
+│   │
+│   ├── gui/                                # Screens
+│   │   └── SKILL.md                        # Render loop, ImGui, translations
+│   │
 │   ├── verification/                       # Automatic convention checks
 │   │   ├── SKILL.md                        # Rules, detection, exceptions, fixes
 │   │   ├── scripts/
@@ -421,7 +436,7 @@ Order of Application:
 1. AGENTS.md: Ask before guessing safety, protocol and timing values
 2. cbd: Specify components, interfaces and timing contracts before writing code
 3. architecture: Apply principles, threading, timing, security and recovery rules
-4. cpp / cmake: Write sources and build scripts by the convention. Add storage, packaging, embedded or library when the work touches them
+4. cpp / cmake: Write sources and build scripts by the convention. Add storage, packaging, embedded, library, sensor-fusion, media-pipeline or gui when the work touches them
 5. testing: Verify with unit, fuzz, virtual integration, load and fault injection tests
 6. verification: Run verify.sh and fix every finding before reporting the work as done
 7. CI gate: Merge only when format, static analysis, check, sanitizer and fuzz jobs pass
