@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # commit subjects: add:, fix:, refactor:, docs:, test: (with ! for breaking changes), lowercase english.
+# a project that already has its own format keeps it: put one extended regular expression for the
+# subject in .commit-pattern at the project root. it replaces the prefix and case rules.
+# commits marked "do not merge" are reported in every format.
 # whether a commit is one logical unit is not checked
 #
 # usage: check_commit.sh [--range RANGE | --all | --message-file FILE] [project-root]
 #   default range: commits not pushed yet (@{upstream}..HEAD), or all commits without an upstream
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+NO_MERGE_PATTERN='do not merge|do-not-merge|병합 금지|머지 금지'
+PROJECT_PATTERN=
 PREFIX_PATTERN='^(add|fix|refactor|docs|test)!?: [^ ]'
 FIX_PREFIX="reword the subject as \"<add|fix|refactor|docs|test>: <lowercase english>\" with git commit --amend (latest commit) or git rebase -i (older unpushed commits). do not rewrite pushed commits, report them instead"
 
@@ -24,6 +29,17 @@ check_subject() {
   fi
   subject=${subject#fixup! }
   subject=${subject#squash! }
+  if grep -q -i -E "$NO_MERGE_PATTERN" <<< "$subject"; then
+    echo "$location: [COMMIT-NO-MERGE] subject \"$subject\" is marked as not to be merged. fix: drop or revert the commit before merging. if the change is now approved, record the approval in the merge request and turn test features off by default"
+    return 1
+  fi
+  if [ -n "$PROJECT_PATTERN" ]; then
+    if ! grep -q -E -- "$PROJECT_PATTERN" <<< "$subject"; then
+      echo "$location: [COMMIT-PATTERN] subject \"$subject\" does not match .commit-pattern. fix: reword the subject in the format of this project. do not rewrite pushed commits, report them instead"
+      return 1
+    fi
+    return 0
+  fi
   if ! grep -q -E "$PREFIX_PATTERN" <<< "$subject"; then
     echo "$location: [COMMIT-PREFIX] subject \"$subject\" does not start with add:, fix:, refactor:, docs: or test:. fix: $FIX_PREFIX"
     return 1
@@ -33,6 +49,21 @@ check_subject() {
     return 1
   fi
   return 0
+}
+
+load_project_pattern() {
+  local status=0
+  [ -f "$1/.commit-pattern" ] || return 0
+  PROJECT_PATTERN=$(grep -v -E '^(#|[[:space:]]*$)' "$1/.commit-pattern" | head -n 1 | tr -d '\r' || true)
+  if [ -z "$PROJECT_PATTERN" ]; then
+    echo "commit: error: .commit-pattern has no pattern" >&2
+    exit 2
+  fi
+  grep -q -E -- "$PROJECT_PATTERN" <<< "" || status=$?
+  if [ "$status" -gt 1 ]; then
+    echo "commit: error: .commit-pattern is not a valid extended regular expression" >&2
+    exit 2
+  fi
 }
 
 check_message_file() {
@@ -98,10 +129,12 @@ main() {
   done
   if [ "$mode" = file ]; then
     [ -f "$file" ] || verify_usage
+    load_project_pattern "$root"
     check_message_file "$file"
     return
   fi
   root=$(verify_root "$root")
+  load_project_pattern "$root"
   if ! git -C "$root" rev-parse --verify HEAD > /dev/null 2>&1; then
     verify_summary commit 0 "not a git repository or no commits"
     return 0

@@ -17,8 +17,8 @@ main() {
   files=$(verify_cpp_files "$root")
   total=$(grep -c . <<< "$files" || true)
   if [ "$total" -eq 0 ]; then
-    verify_summary format 0 "no files"
-    return 0
+    verify_skipped format "no files"
+    return
   fi
   if [ ! -f "$root/.clang-format" ]; then
     echo ".clang-format:1: [FORMAT-CONFIG] the project has no .clang-format. fix: copy skills/cpp/assets/.clang-format to the project root"

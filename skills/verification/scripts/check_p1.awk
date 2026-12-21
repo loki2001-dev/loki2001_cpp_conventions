@@ -13,7 +13,7 @@ FNR == 1 {
         checkWorkerCapture(submitCapture)
     }
     # the line that calls submit runs on the loop thread
-    if (lineInWorker && codeLine !~ /submit[ \t]*\(/) {
+    if (lineInWorker && !submitOpened) {
         checkWorkerState(codeLine)
     }
     endLine()

@@ -29,7 +29,13 @@
 - Principle Exceptions: <span style="color:deepskyblue; font-weight:bold">`EX-P{n}-{nnn}`</span> markers checked against the design record
 - Security: <span style="color:deepskyblue; font-weight:bold">TLS</span>, command authentication, secrets and least privilege
 - Versioning: Protocol version checks, compatible format changes and <span style="color:deepskyblue; font-weight:bold">build info</span> in the startup log
-- Verification: <span style="color:deepskyblue; font-weight:bold">`verify.sh`</span> checks format, CMake policy, commit messages and P1, P2, P3, P5 with `file:line: [RULE] reason. fix: direction` output
+- Execution Models: Single loop by default, with <span style="color:deepskyblue; font-weight:bold">declared alternatives</span> for blocking SDKs, media pipelines, GUI, ROS and RTOS
+- Message Delivery: Keys that survive restarts, <span style="color:deepskyblue; font-weight:bold">per-message delivery policy</span>, timestamp meaning and read-back of device writes
+- Storage: <span style="color:deepskyblue; font-weight:bold">Crash-safe recording</span>, disk-full handling, retention and DB schema versions
+- Packaging: Runtime library collection, user data location, services, containers and upgrades
+- Embedded C: Model branches, ISR and DMA, watchdog, <span style="color:deepskyblue; font-weight:bold">flash parameters and firmware update</span>
+- Library: C API, callbacks, <span style="color:deepskyblue; font-weight:bold">ABI compatibility</span> and SDK packages
+- Verification: <span style="color:deepskyblue; font-weight:bold">`verify.sh`</span> checks format, CMake policy, commit messages, P1, P2, P3, P5, committed secrets and document links with `file:line: [RULE] reason. fix: direction` output
 - Global Instructions: Installs <span style="color:deepskyblue; font-weight:bold">`instructions/AGENTS.md`</span> as `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`
 
 ---
@@ -43,7 +49,11 @@
 | `cpp`          | Source code policy, patterns, clang configs, check script, CI         |
 | `testing`      | Unit, fuzz, virtual integration, load and fault injection tests       |
 | `cmake`        | Target-based CMake, warnings, sanitizers, fuzzing, build info         |
-| `verification` | Automatic checks: format, CMake, commits, P1, P2, P3, P5              |
+| `storage`      | Recording files, atomic replace, disk full, retention, DB schema      |
+| `packaging`    | Installers, packages, services, containers, upgrades                  |
+| `embedded`     | Embedded C: build variants, ISR, DMA, watchdog, flash, OTA            |
+| `library`      | Shared libraries and SDKs: C API, callbacks, ABI, packages            |
+| `verification` | Checks: format, CMake, commits, P1, P2, P3, P5, secrets, links        |
 | `setup`        | Installs `instructions/AGENTS.md` globally                            |
 
 ---
@@ -258,19 +268,24 @@ cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 clang-tidy -p build $(git ls-files '*.cpp')
 tools/check-conventions .
 cmake --build build
-ctest --test-dir build --output-on-failure --timeout 300
+(cd build && ctest --output-on-failure --timeout 300)
 ```
 
 Agents run the verification skill after every implementation. It can also be run by hand from the plugin directory.
 
 ```bash
-# Every check: format, cmake, commit, conventions, tidy, p1, p2, p3, p5
+# Every check: format, cmake, commit, conventions, tidy, p1, p2, p3, p5, secrets, docs
 skills/verification/scripts/verify.sh /path/to/project
 
 # Selected checks, or the commits of a pull request
 skills/verification/scripts/verify.sh --only p2,p3 /path/to/project
 skills/verification/scripts/verify.sh --range origin/main..HEAD /path/to/project
+
+# A project with a different source layout: name its loop-thread directories for p1 and p2
+VERIFY_LOOP_DIRS="device/src/alert device/src/ui" skills/verification/scripts/verify.sh /path/to/project
 ```
+
+A repository that already has its own commit subject format keeps it: put one extended regular expression, for example `^(FEAT|FIXED|CHANGE)\. .+`, in `.commit-pattern` at the project root.
 
 ---
 
@@ -322,11 +337,23 @@ loki2001_cpp_conventions/
 │   ├── cmake/                              # Build convention
 │   │   └── SKILL.md                        # Targets, sanitizers, fuzzing, version
 │   │
+│   ├── storage/                            # Data on disk
+│   │   └── SKILL.md                        # Recording, atomic replace, retention, DB
+│   │
+│   ├── packaging/                          # Installation and deployment
+│   │   └── SKILL.md                        # Installers, services, containers
+│   │
+│   ├── embedded/                           # Firmware and C sources
+│   │   └── SKILL.md                        # Variants, ISR, DMA, watchdog, flash, OTA
+│   │
+│   ├── library/                            # Distributed libraries and SDKs
+│   │   └── SKILL.md                        # C API, callbacks, ABI, packages
+│   │
 │   ├── verification/                       # Automatic convention checks
 │   │   ├── SKILL.md                        # Rules, detection, exceptions, fixes
 │   │   ├── scripts/
 │   │   │   ├── verify.sh                   # Runs every check
-│   │   │   ├── check_*.sh, check_*.awk     # format, cmake, commit, p1, p2, p3, p5
+│   │   │   ├── check_*.sh, check_*.awk     # format, cmake, commit, p1-p5, secrets, docs
 │   │   │   ├── common.awk                  # Shared awk functions
 │   │   │   └── lib.sh                      # Shared shell functions
 │   │   └── tests/
@@ -379,7 +406,7 @@ loki2001_cpp_conventions/
 │                                        ▼                                    │
 │         ┌────────────────────────────────────────────────────────────┐      │
 │         │  verification (scripts/verify.sh)                          │      │
-│         │  format, cmake, commit, check, tidy, P1, P2, P3, P5        │      │
+│         │  format, cmake, commit, check, tidy, P1-P5, secrets, docs  │      │
 │         │  fix every finding before reporting the work as done       │      │
 │         └─────────────────────────────┬──────────────────────────────┘      │
 │                                       ▼                                     │
@@ -394,7 +421,7 @@ Order of Application:
 1. AGENTS.md: Ask before guessing safety, protocol and timing values
 2. cbd: Specify components, interfaces and timing contracts before writing code
 3. architecture: Apply principles, threading, timing, security and recovery rules
-4. cpp / cmake: Write sources and build scripts by the convention
+4. cpp / cmake: Write sources and build scripts by the convention. Add storage, packaging, embedded or library when the work touches them
 5. testing: Verify with unit, fuzz, virtual integration, load and fault injection tests
 6. verification: Run verify.sh and fix every finding before reporting the work as done
 7. CI gate: Merge only when format, static analysis, check, sanitizer and fuzz jobs pass

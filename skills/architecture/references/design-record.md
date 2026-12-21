@@ -50,9 +50,22 @@
 
 ### 큐 목록
 
-| Queue | Ceiling | On overflow |
-| --- | --- | --- |
-| Message bus | 4,096 | Drop oldest, log the running total |
+| Queue | Ceiling | On overflow | On stop |
+| --- | --- | --- | --- |
+| Message bus | 4,096 | Drop oldest, log the running total | Drain within the stop deadline, log what is left |
+
+### 실행 모델과 스레드
+
+실행 모델(`architecture` 스킬)의 이름과 고른 이유를 먼저 적는다.
+
+| Thread | Owns | Receives work through | Stops by |
+| --- | --- | --- | --- |
+| Loop | Components, timers, sockets | `UvLoop::post()` | Stop sequence |
+
+### 외부 메시지 전달
+
+| Message | Key | Deadline | On broker loss | On stop |
+| --- | --- | --- | --- | --- |
 
 ### 시간 계약
 

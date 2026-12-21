@@ -2,12 +2,12 @@
 # runs every verification check on a project and prints file:line: [RULE] reason. fix: direction
 #
 # usage: verify.sh [--only a,b] [--skip a,b] [--range RANGE | --all-commits] [project-root]
-# checks: format cmake commit conventions tidy p1 p2 p3 p5
+# checks: format cmake commit conventions tidy p1 p2 p3 p5 secrets docs
 # exit: 0 all checks passed or were skipped, 1 a check failed, 2 usage or tool error
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PLUGIN_DIR="$(cd "$VERIFY_SCRIPT_DIR/../../.." && pwd)"
-ALL_CHECKS="format cmake commit conventions tidy p1 p2 p3 p5"
+ALL_CHECKS="format cmake commit conventions tidy p1 p2 p3 p5 secrets docs"
 CLANG_TIDY=${CLANG_TIDY:-clang-tidy}
 
 usage() {
@@ -50,8 +50,8 @@ run_tidy() {
   fi
   files=$(verify_cpp_files "$root" | grep -E '\.(cpp|cc)$' || true)
   if [ -z "$files" ]; then
-    verify_summary tidy 0 "no files"
-    return 0
+    verify_skipped tidy "no files"
+    return
   fi
   output=$(cd "$root" && xargs "$CLANG_TIDY" -p "$build" --quiet <<< "$files" 2>&1 || true)
   grep -E ': (error|warning): ' <<< "$output" | sed 's/$/. fix: see the cpp skill naming and prohibited items/' || true
@@ -69,7 +69,7 @@ run_check() {
     commit) "$VERIFY_SCRIPT_DIR/check_commit.sh" "$@" "$root" ;;
     conventions) run_conventions "$root" ;;
     tidy) run_tidy "$root" ;;
-    p1 | p2 | p3 | p5) "$VERIFY_SCRIPT_DIR/check_$name.sh" "$root" ;;
+    p1 | p2 | p3 | p5 | secrets | docs) "$VERIFY_SCRIPT_DIR/check_$name.sh" "$root" ;;
     *) usage ;;
   esac
 }

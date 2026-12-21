@@ -13,13 +13,17 @@ cmake: 10 violation(s) (1 files)
 == conventions
 conventions: pass (cpp skill check)
 == p1
+p1: not checked, outside VERIFY_LOOP_DIRS: src/core
 src/component/Bad.cpp:8: [P1-THREAD] loop-thread code creates its own thread. fix: submit blocking work to BlockingWorker in src/network and return the result with UvLoop::post
 src/component/Bad.cpp:11: [P1-LOCK] lock in loop-thread code. component code runs on one thread and needs no lock. fix: remove the lock and cross threads only through UvLoop::post or StateStore
 src/component/Bad.cpp:13: [P1-WORKER-CAPTURE] the blocking lambda passed to submit runs on the worker thread but captures this. fix: capture copies or shared_ptr values (for example [client = _client, request, response]) and touch members only in the onDone lambda
 src/component/Bad.cpp:14: [P1-WORKER-STATE] the worker thread changes component state. fix: return the result to the onDone lambda, which runs on the loop thread, and change state there
 src/component/Bad.cpp:29: [P1-WORKER-CAPTURE] the blocking lambda passed to submit runs on the worker thread but captures &. fix: capture copies or shared_ptr values (for example [client = _client, request, response]) and touch members only in the onDone lambda
-p1: 5 violation(s) (2 files)
+src/component/Bad.cpp:39: [P1-WORKER-CAPTURE] the blocking lambda passed to submit runs on the worker thread but captures this. fix: capture copies or shared_ptr values (for example [client = _client, request, response]) and touch members only in the onDone lambda
+src/component/Bad.cpp:40: [P1-WORKER-STATE] the worker thread changes component state. fix: return the result to the onDone lambda, which runs on the loop thread, and change state there
+p1: 7 violation(s) (2 files)
 == p2
+p2: not checked, outside VERIFY_LOOP_DIRS: src/core
 src/component/Bad.cpp:4: [P2-SLEEP] sleep blocks the loop thread. fix: schedule the next step with a UvTimer, or move the call into BlockingWorker::submit
 src/component/Bad.cpp:5: [P2-WAIT] blocking wait on the loop thread. fix: deliver the result with UvLoop::post or a callback instead of waiting
 src/component/Bad.cpp:6: [P2-SOCKET] synchronous socket or file descriptor call blocks the loop thread. fix: use the non-blocking libuv transport, or run the call on a dedicated thread in src/network
@@ -44,5 +48,15 @@ src/core/Queues.cpp:10: [P5-DROP-NOT-LOGGED] drop_oldest queue _dropQueue drops 
 src/core/Queues.h:8: [P5-UNBOUNDED] member queue _unbounded (std::deque) has no capacity check. fix: use BoundedQueue<T>(capacity, overflow_policy::drop_oldest or reject), or compare _unbounded.size() with a capacity before pushing and count the drops
 src/core/Queues.h:9: [P5-UNBOUNDED] member queue _tasks (std::queue) has no capacity check. fix: use BoundedQueue<T>(capacity, overflow_policy::drop_oldest or reject), or compare _tasks.size() with a capacity before pushing and count the drops
 p5: 4 violation(s) (4 files)
+== secrets
+config/device.pem:1: [SECRET-PRIVATE-KEY] private key is committed. fix: replace the key, remove the file from the repository and read it from a path outside the repository
+config/system.cfg:2: [SECRET-VALUE] key SMTP_PASSWORD has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+config/system.cfg:3: [SECRET-VALUE] key API_KEY has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+config/system.cfg:5: [SECRET-VALUE] key DB_PASSWORD has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+src/core/Queues.cpp:17: [SECRET-VALUE] key password has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+secrets: 5 violation(s) (6 files)
+== docs
+docs/design.md:8: [DOC-LINK] link target protocol.md does not exist. fix: correct the path, or add the document
+docs: 1 violation(s) (1 files)
 ==
-verify: fail (cmake p1 p2 p3 p5). fix every finding above and run verify.sh again
+verify: fail (cmake p1 p2 p3 p5 secrets docs). fix every finding above and run verify.sh again

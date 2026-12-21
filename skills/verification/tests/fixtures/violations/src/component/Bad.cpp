@@ -33,3 +33,14 @@ void Bad::request() {
             done();
         });
 }
+
+void Bad::read() {
+    _worker->submit<std::optional<sample>>(
+        [this]() -> std::optional<sample> {
+            _opened = _source->open();
+            return _source->read();
+        },
+        [this](std::optional<sample> value) {
+            _last = value;
+        });
+}

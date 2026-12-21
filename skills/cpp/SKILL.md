@@ -43,7 +43,7 @@ description: C++ 작업에 소스 코드 작성 정책을 적용한다. .h, .cpp
   5. 프로젝트 헤더: 의존성 순서, 알파벳 순서로 정렬하지 마라
 - 파일 내부 전용 상수와 함수는 익명 네임스페이스에 둬라
 - 클래스 안에서는 `public`, `private` 순서로 두고, `private`은 메서드, 멤버 변수 순서로 둬라
-- 소스는 계층별 디렉터리에 둬라: `src/app`, `src/component`, `src/control`, `src/core`, `src/codec`, `src/network`, `src/model`, `src/config`, `src/util` (`architecture` 스킬의 계층 규칙)
+- 소스는 계층별 디렉터리에 둬라: `src/app`, `src/ui`, `src/component`, `src/control`, `src/pipeline`, `src/source`, `src/storage`, `src/core`, `src/codec`, `src/network`, `src/model`, `src/config`, `src/util` (`architecture` 스킬의 계층 규칙)
 - 프로젝트 헤더는 `src` 기준 경로로 include하라: `"core/MessageBus.h"`
 
 #### 코딩 스타일
@@ -79,7 +79,7 @@ description: C++ 작업에 소스 코드 작성 정책을 적용한다. .h, .cpp
 - 나중에 실행되는 람다에서 `[&]`와 지역 변수 참조 캡처를 사용하지 마라
 
 #### 에러 처리와 로깅
-- 성공과 실패는 `bool`로 반환하고, 실패 시 `LOG_ERROR`를 남긴 뒤 `false`를 반환하라
+- 성공과 실패는 `bool`로 반환하고, 실패 시 `LOG_ERROR`를 남긴 뒤 `false`를 반환하라. 배포 라이브러리의 공개 C API는 오류 코드를 반환하라 (`library` 스킬)
 - 비동기 에러는 `notify_error(code, message)`로 콜백에 통지하라
 - 전제 조건이 맞지 않으면 조기 반환하라
 - 소멸자, `stop()`, `shutdown()`에서 예외를 던지지 마라
@@ -127,7 +127,7 @@ cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 clang-tidy -p build $(git ls-files '*.cpp')
 tools/check-conventions .
 cmake --build build
-ctest --test-dir build --output-on-failure --timeout 300
+(cd build && ctest --output-on-failure --timeout 300)
 ```
 
 - `clang-tidy`는 네이밍(메서드의 `get_`/`set_`/`notify_`/`on_`/`TDD_` 포함), 널 역참조와 누수 경로(`clang-analyzer-*`), 금지 사항을 검사한다
@@ -135,7 +135,8 @@ ctest --test-dir build --output-on-failure --timeout 300
 - 도구가 검사하지 못하는 항목(콜백 구조체 필드 이름, 값 타입과 클래스의 구분, 프로젝트 헤더의 의존성 순서)은 직접 확인하라
 - CI 통과는 병합 조건이다. 형식, 정적 분석, 규약 검사, `Release` 시험, 새니타이저 시험, 퍼징이 모두 통과해야 병합하라
 - 검사를 통과시키려고 검사를 끄거나 경고 수준을 낮추지 마라. 억제가 꼭 필요하면 검사 이름과 이유를 적어라: `// NOLINT(readability-magic-numbers) opcode from the device manual 4.2`
-- GitHub Actions가 아닌 CI나 Windows(MSVC) 빌드만 있는 프로젝트는 같은 단계를 그 CI 문법으로 옮겨라
+- 지원하는 운영체제마다 병합 전에 빌드하고 시험하라. 한쪽에서만 빌드하면 다른 쪽의 `#ifdef` 분기와 빠진 헤더가 병합 뒤에 드러난다. `assets/ci.yml`은 Linux와 Windows를 함께 돌린다. 지원하지 않는 운영체제의 작업만 지워라
+- GitHub Actions가 아닌 CI를 쓰는 프로젝트는 같은 단계를 그 CI 문법으로 옮겨라
 
 #### 기준 형태
 

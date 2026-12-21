@@ -66,4 +66,6 @@ vcpkg_installed/
 
 # test output & cache
 Testing/
+# the ctest pattern above also matches this directory on case-insensitive file systems
+!/skills/testing/
 .cache/

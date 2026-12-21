@@ -1,7 +1,7 @@
 # shared helpers for the verification scripts. source this file, do not execute it
 VERIFY_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VERIFY_COMMON_AWK="$VERIFY_SCRIPT_DIR/common.awk"
-VERIFY_LOOP_DIRS=${VERIFY_LOOP_DIRS:-"src/component src/control src/codec"}
+VERIFY_LOOP_DIRS=${VERIFY_LOOP_DIRS:-"src/component src/control src/codec src/ui"}
 
 verify_usage() {
   echo "usage: $0 [project-root]" >&2
@@ -54,6 +54,23 @@ verify_loop_files() {
   verify_source_files "$root" | grep -E "$pattern" || true
 }
 
+# directories with product code that the loop-thread checks do not read. printed so that a pass is
+# not mistaken for a check of the whole project
+verify_print_unchecked_dirs() {
+  local name=$1
+  local root=$2
+  local dirs
+  dirs=$(comm -23 <(verify_source_files "$root" | sort) <(verify_loop_files "$root" | sort) |
+    sed -E 's#^((.*/)?src/[^/]+)/.*#\1#; t; s#/[^/]*$##' | sort -u | tr '\n' ' ')
+  [ -z "$dirs" ] || echo "$name: not checked, outside VERIFY_LOOP_DIRS: ${dirs% }"
+}
+
+# a check that found nothing to read has not verified anything. returns 3 like a missing tool
+verify_skipped() {
+  echo "$1: skipped ($2)"
+  return 3
+}
+
 verify_summary() {
   local name=$1
   local count=$2
@@ -79,8 +96,8 @@ verify_run_awk() {
   local variables=(-v "unused=")
   total=$(grep -c . <<< "$files" || true)
   if [ "$total" -eq 0 ]; then
-    verify_summary "$name" 0 "no files"
-    return 0
+    verify_skipped "$name" "${VERIFY_EMPTY_REASON:-no files}"
+    return
   fi
   [ -z "${VERIFY_AWK_VARS:-}" ] || variables=(-v "$VERIFY_AWK_VARS")
   output=$(cd "$root" && xargs awk "${variables[@]}" -f "$VERIFY_COMMON_AWK" -f "$check" <<< "$files")
