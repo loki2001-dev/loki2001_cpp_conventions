@@ -2,7 +2,7 @@
 
 Breaking changes are marked with **Breaking**. The version must match the three plugin manifests.
 
-## Unreleased
+## 0.4.0
 
 - `verification` skill: `verify.sh` runs clang-format, CMake policy, commit message, convention, clang-tidy and P1, P2, P3, P5 checks and prints `file:line: [RULE] reason. fix: direction`
 - Agents apply the verification skill and resolve every failure before reporting completion
