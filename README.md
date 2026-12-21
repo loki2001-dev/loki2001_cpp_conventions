@@ -258,7 +258,7 @@ cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 clang-tidy -p build $(git ls-files '*.cpp')
 tools/check-conventions .
 cmake --build build
-ctest --test-dir build --output-on-failure --timeout 300
+(cd build && ctest --output-on-failure --timeout 300)
 ```
 
 Agents run the verification skill after every implementation. It can also be run by hand from the plugin directory.

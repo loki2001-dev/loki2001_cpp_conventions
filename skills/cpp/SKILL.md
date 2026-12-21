@@ -127,7 +127,7 @@ cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 clang-tidy -p build $(git ls-files '*.cpp')
 tools/check-conventions .
 cmake --build build
-ctest --test-dir build --output-on-failure --timeout 300
+(cd build && ctest --output-on-failure --timeout 300)
 ```
 
 - `clang-tidy`는 네이밍(메서드의 `get_`/`set_`/`notify_`/`on_`/`TDD_` 포함), 널 역참조와 누수 경로(`clang-analyzer-*`), 금지 사항을 검사한다

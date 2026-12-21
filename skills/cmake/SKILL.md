@@ -19,12 +19,25 @@ description: CMake 작업에 빌드 컨벤션을 적용한다. CMakeLists.txt나
 - 시험 타깃(Catch2)은 별도 실행 파일로 만들고 배포 산출물에 포함하지 마라
 - 시험 실행 파일은 `add_test`로 등록하고 `ctest --timeout`으로 실행하라. 제한 시간을 넘긴 시험은 교착으로 판정한다 (`testing` 스킬)
 - `compile_commands.json`을 생성하라
-- 헤더를 고친 뒤 증분 빌드 결과가 의심되면 다시 빌드하라. 헤더 의존성이 기록되지 않으면 오래된 오브젝트가 링크된다
+- `ctest`는 빌드 디렉터리 안에서 실행하라. `--test-dir`은 CMake 3.20부터 있어 최소 버전 3.16에서 동작하지 않는다
+- MSVC와 Ninja를 함께 쓰면 아래 기준 형태처럼 `VSLANG`을 고정하라. Ninja는 `/showIncludes` 출력에서 헤더 의존성을 얻는데, 구성할 때와 컴파일할 때의 출력 언어가 다르면 의존성이 기록되지 않고 오래된 오브젝트가 링크된다
 - 다음 형태를 기준으로 삼아라
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
+
+# ninja reads header dependencies from the /showIncludes text. keep it in one language
+if(CMAKE_HOST_WIN32)
+  set(ENV{VSLANG} 1033)
+endif()
 project(st1 VERSION 1.0.0 LANGUAGES C CXX)
+if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
+  foreach(language C CXX)
+    if(NOT CMAKE_${language}_COMPILER_LAUNCHER)
+      set(CMAKE_${language}_COMPILER_LAUNCHER ${CMAKE_COMMAND} -E env VSLANG=1033)
+    endif()
+  endforeach()
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -93,11 +106,11 @@ endforeach()
 ```bash
 cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPROJECT_SANITIZER=address
 cmake --build build-asan
-ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 ctest --test-dir build-asan --output-on-failure --timeout 300
+(cd build-asan && ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 ctest --output-on-failure --timeout 300)
 
 cmake -S . -B build-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPROJECT_SANITIZER=thread
 cmake --build build-tsan
-TSAN_OPTIONS=halt_on_error=1 ctest --test-dir build-tsan --output-on-failure --timeout 300
+(cd build-tsan && TSAN_OPTIONS=halt_on_error=1 ctest --output-on-failure --timeout 300)
 ```
 
 ### 퍼징
