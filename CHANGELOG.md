@@ -2,7 +2,7 @@
 
 Breaking changes are marked with **Breaking**. The version must match the three plugin manifests.
 
-## Unreleased
+## 0.5.0
 
 - New skills: `sensor-fusion` (frames, time alignment, calibration, ROS nodes), `media-pipeline` (video and high-rate streams), `gui` (ImGui screens)
 - `architecture` skill: remote commands, periodic deadlines, timer resolution, rate measurement and the `PeriodicSchedule` pattern
