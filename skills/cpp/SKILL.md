@@ -135,7 +135,8 @@ cmake --build build
 - 도구가 검사하지 못하는 항목(콜백 구조체 필드 이름, 값 타입과 클래스의 구분, 프로젝트 헤더의 의존성 순서)은 직접 확인하라
 - CI 통과는 병합 조건이다. 형식, 정적 분석, 규약 검사, `Release` 시험, 새니타이저 시험, 퍼징이 모두 통과해야 병합하라
 - 검사를 통과시키려고 검사를 끄거나 경고 수준을 낮추지 마라. 억제가 꼭 필요하면 검사 이름과 이유를 적어라: `// NOLINT(readability-magic-numbers) opcode from the device manual 4.2`
-- GitHub Actions가 아닌 CI나 Windows(MSVC) 빌드만 있는 프로젝트는 같은 단계를 그 CI 문법으로 옮겨라
+- 지원하는 운영체제마다 병합 전에 빌드하고 시험하라. 한쪽에서만 빌드하면 다른 쪽의 `#ifdef` 분기와 빠진 헤더가 병합 뒤에 드러난다. `assets/ci.yml`은 Linux와 Windows를 함께 돌린다. 지원하지 않는 운영체제의 작업만 지워라
+- GitHub Actions가 아닌 CI를 쓰는 프로젝트는 같은 단계를 그 CI 문법으로 옮겨라
 
 #### 기준 형태
 
