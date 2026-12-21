@@ -66,7 +66,7 @@ test_empty() {
   local status
   local output
   mkdir -p "$root/src/alert"
-  for name in format cmake p1 p2 p3 p5; do
+  for name in format cmake p1 p2 p3 p5 secrets docs; do
     status=0
     output=$("$SCRIPTS_DIR/check_$name.sh" "$root") || status=$?
     [ "$status" -eq 3 ] || fail "빈 프로젝트의 $name 종료 코드 $status"
@@ -117,6 +117,30 @@ test_commit() {
   "$SCRIPTS_DIR/check_commit.sh" --message-file "$message" > /dev/null || fail "커밋 메시지 파일"
   printf 'feat: new thing\n' > "$message"
   ! "$SCRIPTS_DIR/check_commit.sh" --message-file "$message" > /dev/null || fail "커밋 메시지 형식"
+  printf 'test: try frequency hopping, do not merge\n' > "$message"
+  output=$("$SCRIPTS_DIR/check_commit.sh" --message-file "$message" || true)
+  expect_finding "$output" "[COMMIT-NO-MERGE]"
+  test_commit_pattern "$repo" "$message"
+}
+
+# a project with its own subject format keeps it through .commit-pattern
+test_commit_pattern() {
+  local repo=$1
+  local message=$2
+  local output
+  local status=0
+  printf '# subject format of this project\n^(FEAT|FIXED|CHANGE)\\. .+\n' > "$repo/.commit-pattern"
+  printf 'FIXED. 재접속 처리 수정\n' > "$message"
+  "$SCRIPTS_DIR/check_commit.sh" --message-file "$message" "$repo" > /dev/null || fail "프로젝트 커밋 형식"
+  printf 'fix: reconnect\n' > "$message"
+  output=$("$SCRIPTS_DIR/check_commit.sh" --message-file "$message" "$repo" || true)
+  expect_finding "$output" "[COMMIT-PATTERN]"
+  printf 'FEAT. 시험 기능 (main 병합 금지)\n' > "$message"
+  output=$("$SCRIPTS_DIR/check_commit.sh" --message-file "$message" "$repo" || true)
+  expect_finding "$output" "[COMMIT-NO-MERGE]"
+  printf '# nothing\n' > "$repo/.commit-pattern"
+  "$SCRIPTS_DIR/check_commit.sh" --all "$repo" > /dev/null 2>&1 || status=$?
+  [ "$status" -eq 2 ] || fail "빈 .commit-pattern"
 }
 
 # the code blocks of the skill documents are the reference patterns and must pass

@@ -32,3 +32,7 @@ void Good::read() {
         });
     LOG_INFO(vms, life, "read accepted={}", accepted);
 }
+
+std::string Good::summary() const {
+    return "user=" + _user + " password=" + (_password.empty() ? "" : "***");
+}

@@ -12,3 +12,7 @@ void Queues::add(int value) {
         return;
     }
 }
+
+void Queues::login() {
+    const std::string password = "fixture-only";
+}

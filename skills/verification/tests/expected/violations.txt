@@ -48,5 +48,15 @@ src/core/Queues.cpp:10: [P5-DROP-NOT-LOGGED] drop_oldest queue _dropQueue drops 
 src/core/Queues.h:8: [P5-UNBOUNDED] member queue _unbounded (std::deque) has no capacity check. fix: use BoundedQueue<T>(capacity, overflow_policy::drop_oldest or reject), or compare _unbounded.size() with a capacity before pushing and count the drops
 src/core/Queues.h:9: [P5-UNBOUNDED] member queue _tasks (std::queue) has no capacity check. fix: use BoundedQueue<T>(capacity, overflow_policy::drop_oldest or reject), or compare _tasks.size() with a capacity before pushing and count the drops
 p5: 4 violation(s) (4 files)
+== secrets
+config/device.pem:1: [SECRET-PRIVATE-KEY] private key is committed. fix: replace the key, remove the file from the repository and read it from a path outside the repository
+config/system.cfg:2: [SECRET-VALUE] key SMTP_PASSWORD has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+config/system.cfg:3: [SECRET-VALUE] key API_KEY has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+config/system.cfg:5: [SECRET-VALUE] key DB_PASSWORD has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+src/core/Queues.cpp:17: [SECRET-VALUE] key password has a literal value. fix: if the value is real, replace it first, because it stays in the git history. then leave the key empty and read the value from an environment variable or a file outside the repository
+secrets: 5 violation(s) (6 files)
+== docs
+docs/design.md:8: [DOC-LINK] link target protocol.md does not exist. fix: correct the path, or add the document
+docs: 1 violation(s) (1 files)
 ==
-verify: fail (cmake p1 p2 p3 p5). fix every finding above and run verify.sh again
+verify: fail (cmake p1 p2 p3 p5 secrets docs). fix every finding above and run verify.sh again
