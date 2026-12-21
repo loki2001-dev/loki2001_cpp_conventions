@@ -18,7 +18,9 @@ src/component/Bad.cpp:11: [P1-LOCK] lock in loop-thread code. component code run
 src/component/Bad.cpp:13: [P1-WORKER-CAPTURE] the blocking lambda passed to submit runs on the worker thread but captures this. fix: capture copies or shared_ptr values (for example [client = _client, request, response]) and touch members only in the onDone lambda
 src/component/Bad.cpp:14: [P1-WORKER-STATE] the worker thread changes component state. fix: return the result to the onDone lambda, which runs on the loop thread, and change state there
 src/component/Bad.cpp:29: [P1-WORKER-CAPTURE] the blocking lambda passed to submit runs on the worker thread but captures &. fix: capture copies or shared_ptr values (for example [client = _client, request, response]) and touch members only in the onDone lambda
-p1: 5 violation(s) (2 files)
+src/component/Bad.cpp:39: [P1-WORKER-CAPTURE] the blocking lambda passed to submit runs on the worker thread but captures this. fix: capture copies or shared_ptr values (for example [client = _client, request, response]) and touch members only in the onDone lambda
+src/component/Bad.cpp:40: [P1-WORKER-STATE] the worker thread changes component state. fix: return the result to the onDone lambda, which runs on the loop thread, and change state there
+p1: 7 violation(s) (2 files)
 == p2
 src/component/Bad.cpp:4: [P2-SLEEP] sleep blocks the loop thread. fix: schedule the next step with a UvTimer, or move the call into BlockingWorker::submit
 src/component/Bad.cpp:5: [P2-WAIT] blocking wait on the loop thread. fix: deliver the result with UvLoop::post or a callback instead of waiting

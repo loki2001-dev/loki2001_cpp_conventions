@@ -20,3 +20,15 @@ void Good::request() {
     const auto now = std::chrono::system_clock::now();
     std::thread::id owner = std::this_thread::get_id();
 }
+
+void Good::read() {
+    const bool accepted = _worker.submit<std::optional<sample>>(
+        [source = _source]() -> std::optional<sample> {
+            std::this_thread::sleep_for(RETRY_DELAY);
+            return source->read();
+        },
+        [this](std::optional<sample> value) {
+            _last = value;
+        });
+    LOG_INFO(vms, life, "read accepted={}", accepted);
+}

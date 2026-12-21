@@ -142,21 +142,46 @@ function report(rule, message, fix) {
     reportAt(FILENAME, FNR, rule, message, fix)
 }
 
+# position of the "(" of a submit(...) or submit<T>(...) member call in text, 0 when there is none.
+# template arguments may nest: submit<std::optional<sample>>(
+function submitParenAt(text,    i, n, c, depth) {
+    if (!match(text, /(\.|->)submit[ \t]*[<(]/)) {
+        return 0
+    }
+    n = length(text)
+    depth = 0
+    for (i = RSTART + RLENGTH - 1; i <= n; i++) {
+        c = substr(text, i, 1)
+        if (c == "<") {
+            depth++
+        } else if (c == ">") {
+            depth--
+        } else if (c == "(" && depth == 0) {
+            return i
+        }
+    }
+    return 0
+}
+
 # follows BlockingWorker::submit(blockingCall, onDone) calls across lines.
 # lineInWorker is 1 when part of the line is inside the first lambda body, which runs on the
-# worker thread. submitCapture holds the first lambda capture list on the line it closes
+# worker thread. submitOpened is set on the line that calls submit. submitCapture holds the first lambda capture list on the line it closes
 function trackSubmit(text,    i, n, c, start) {
     lineInWorker = (submitActive && submitLambda == 1)
     submitCapture = ""
     start = 1
-    if (!submitActive && match(text, /(\.|->)submit[ \t]*\(/)) {
+    submitOpened = 0
+    if (!submitActive) {
+        submitOpened = submitParenAt(text)
+    }
+    if (submitOpened) {
         submitActive = 1
         submitParen = 0
         submitLambda = 0
         submitBrace = 0
         submitCaptureOpen = 0
         submitCaptureText = ""
-        start = RSTART + RLENGTH - 1
+        start = submitOpened
     }
     if (!submitActive) {
         return
