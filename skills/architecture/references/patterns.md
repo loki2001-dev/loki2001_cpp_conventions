@@ -10,6 +10,7 @@
 5. StateSlot: 불변 스냅숏 상태
 6. ByteView, FrameReader: 경계 검사
 7. 로그 태그
+8. PeriodicSchedule: 밀리지 않는 주기
 
 ## 1. UvLoop: 루프 소유와 스레드 경계
 
@@ -577,3 +578,49 @@ void logWrite(log_level level, log_tag tag, log_category category, const std::st
  |  └ time to the millisecond
  └ level
 ```
+
+## 8. PeriodicSchedule: 밀리지 않는 주기
+
+다음 실행 시각을 시작 시각과 주기의 배수로 구한다. 늦으면 지난 주기를 건너뛰고 그 수를 돌려준다. 시각을 인수로 받으므로 단위 시험에서 시계를 흉내 낼 필요가 없다.
+
+`src/core/PeriodicSchedule.h`
+
+```cpp
+#pragma once
+
+#include <chrono>
+#include <cstdint>
+
+// deadlines at start + n * period. processing time never shifts the following deadlines
+class PeriodicSchedule {
+public:
+    using time_point_t = std::chrono::steady_clock::time_point;
+
+    // period must be positive
+    PeriodicSchedule(time_point_t start, std::chrono::microseconds period)
+        : _start(start)
+        , _period(period) {
+    }
+
+    time_point_t get_deadline() const {
+        return _start + _period * _index;
+    }
+
+    // moves to the first deadline after now and returns the number of periods skipped
+    int64_t advance(time_point_t now) {
+        const int64_t next = _index + 1;
+        _index = next;
+        if (now >= get_deadline()) {
+            _index = (now - _start) / _period + 1;
+        }
+        return _index - next;
+    }
+
+private:
+    time_point_t _start;
+    std::chrono::microseconds _period;
+    int64_t _index = 0;
+};
+```
+
+사용하는 쪽은 `get_deadline()`까지 기다리고, 일을 마친 뒤 `advance(now)`를 부르고, 0이 아니면 누적 수를 `LOG_WARN`으로 남긴다. 루프에서는 `UvTimer`를 남은 시간으로 매번 다시 건다.
