@@ -89,6 +89,14 @@ description: C++ 작업에 소스 코드 작성 정책을 적용한다. .h, .cpp
 - 로그 내용은 영어 소문자 동사구 뒤에 `key=value`로 값을 붙여라: `LOG_ERROR(vms, net, "connect failed code={} message={}", code, message)`
 - 명령을 거절하거나 값을 버릴 때는 반드시 이유를 기록하라: `LOG_WARN(hmi, cmd, "rejected reason=out_of_range field=flag value={}", flag)`
 
+#### 문자열과 경로
+- 프로그램 안의 `std::string`은 모두 UTF-8로 다뤄라. 다른 인코딩은 들어오고 나가는 경계에서만 바꿔라
+- 경로는 `std::filesystem::path`로 넘겨라. UTF-8 문자열에서 만들 때는 `std::filesystem::u8path`(C++17)를, 문자열로 바꿀 때는 `u8string()`을 써라. Windows에서 `path(std::string)`과 `string()`은 시스템 코드 페이지를 쓰므로 한글 경로가 깨지거나 예외가 난다
+- Windows API는 `W`로 끝나는 함수만 써라: `CreateFileW`, `GetOpenFileNameW`. `UNICODE`와 `_UNICODE`를 정의하라
+- 경로를 `char*`로 받는 라이브러리는 어느 인코딩을 받는지 확인하라. SQLite의 `sqlite3_open`은 Windows에서도 UTF-8을 받는다
+- 텍스트 파일을 읽을 때 맨 앞의 UTF-8 BOM과 행 끝의 `\r`을 처리하라. 토큰이나 설정값의 첫 글자에 BOM이 붙으면 눈에 보이지 않는 불일치가 된다. 이 처리는 함수 하나에만 두어라
+- 한글과 공백이 들어간 경로에서 파일 열기, 저장, DB 열기를 시험하라
+
 #### 주석
 - 한 줄 설명은 `//`, 여러 줄 설명은 `/* */`를 사용하라
 - 공개 함수 문서는 `/** @brief @param @return */` 형식을 사용하라
